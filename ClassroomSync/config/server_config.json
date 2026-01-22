@@ -1,0 +1,13 @@
+{
+  "school_name": "Your School Name",
+  "port": 8080,
+  "auto_backup_time": "17:00",
+  "backup_retention": 14,
+  "data_folder": "C:\\ClassroomSync",
+  "lan_advertise": true,
+  "require_teacher_password": true,
+  "teacher_password": "admin",
+  "branding": {
+    "logo_path": "C:\\ClassroomSync\\branding\\logo.png"
+  }
+}

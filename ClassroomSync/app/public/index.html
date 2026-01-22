@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ClassroomSync</title>
+  <style>
+    :root{ --bg:#f8fafc; --card:#fff; --text:#0f172a; --muted:#64748b; --primary:#2563eb; }
+    body{ margin:0; font-family: system-ui,Segoe UI,Roboto,Arial; background:var(--bg); color:var(--text); }
+    .container{ max-width:1000px; margin:0 auto; padding:16px; }
+    .brand{ display:flex; gap:12px; align-items:center; }
+    .brand img{ width:40px; height:40px; border-radius:8px; }
+    .grid{ display:grid; gap:12px; }
+    @media (min-width: 640px){ .grid-2{ grid-template-columns: repeat(2,1fr); } }
+    .card{ background:var(--card); border:1px solid #e5e7eb; border-radius:12px; padding:14px; }
+    .card h2{ margin:0 0 8px 0; font-size:18px; }
+    .row{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .btn{ background:var(--primary); color:#fff; border:none; padding:10px 14px; border-radius:10px; cursor:pointer; }
+    .btn:disabled{ opacity:.6; cursor:not-allowed; }
+    code{ background:#0f172a0d; padding:2px 6px; border-radius:6px; }
+    .muted{ color:var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="brand">
+      <img src="/assets/logo.php" alt="logo" />
+      <div>
+        <div id="schoolName" style="font-weight:700">ClassroomSync</div>
+        <div class="muted">Teacher Portal</div>
+      </div>
+    </div>
+
+    <div class="grid grid-2" style="margin-top:12px;">
+      <div class="card">
+        <h2>Server Status</h2>
+        <div class="row"><strong>Apache/PHP:</strong> <span id="phpv" class="muted">–</span></div>
+        <div class="row"><strong>Port:</strong> <span id="port" class="muted">–</span></div>
+        <div class="row"><strong>Uptime:</strong> <span id="uptime" class="muted">–</span></div>
+        <div class="row"><strong>LAN URL:</strong> <code id="lanUrl">–</code> <button class="btn" id="copyLan">Copy</button></div>
+        <div class="row"><strong>Auto-backup:</strong> <span id="autoTime" class="muted">–</span> (keep <span id="retention">–</span>)</div>
+        <div class="row"><strong>Last backup:</strong> <span id="lastBackup" class="muted">–</span></div>
+        <div class="row" style="margin-top:8px; gap:8px;">
+          <button class="btn" id="backupNow">Backup now</button>
+          <button class="btn" id="restoreBtn">Restore…</button>
+          <button class="btn" id="openFolder">Open data folder</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Branding</h2>
+        <div class="row">
+          <label for="school">School name</label>
+          <input id="school" style="flex:1; padding:10px; border-radius:8px; border:1px solid #cbd5e1;" />
+          <button class="btn" id="saveBrand">Save</button>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <input type="file" id="logoFile" accept="image/png,image/jpeg" />
+          <button class="btn" id="uploadLogo">Upload logo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  async function refreshStatus(){
+    const [st, cfg] = await Promise.all([
+      fetch('/api/server/status').then(r=>r.json()),
+      fetch('/api/server/config.php').then(r=>r.json()).catch(()=>({}))
+    ]);
+    document.getElementById('phpv').textContent = 'PHP '+st.php;
+    document.getElementById('port').textContent = st.port;
+    document.getElementById('uptime').textContent = Math.floor(st.uptime_seconds/60)+' min';
+    document.getElementById('lanUrl').textContent = st.lan_url;
+    document.getElementById('autoTime').textContent = st.auto_backup_time;
+    document.getElementById('retention').textContent = st.retention;
+    document.getElementById('lastBackup').textContent = st.last_backup ? new Date(st.last_backup.time).toLocaleString() : '—';
+    document.getElementById('schoolName').textContent = cfg.school_name || 'ClassroomSync';
+    document.getElementById('school').value = cfg.school_name || '';
+  }
+  document.getElementById('copyLan').onclick = () => {
+    const t = document.getElementById('lanUrl').textContent; navigator.clipboard.writeText(t);
+  };
+  document.getElementById('backupNow').onclick = async () => { await fetch('/api/backup/run.php', {method:'POST'}); refreshStatus(); };
+  document.getElementById('openFolder').onclick = () => fetch('/api/server/open-data-folder.php', {method:'POST'});
+  document.getElementById('uploadLogo').onclick = async () => {
+    const f = document.getElementById('logoFile').files[0]; if(!f) return;
+    const fd = new FormData(); fd.append('logo', f);
+    await fetch('/api/branding/logo.php', {method:'POST', body: fd});
+    document.querySelector('.brand img').src = '/assets/logo.php?ts='+Date.now();
+  };
+  document.getElementById('saveBrand').onclick = async () => {
+    const name = document.getElementById('school').value;
+    await fetch('/api/server/config.php', {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({school_name: name})});
+    refreshStatus();
+  };
+  refreshStatus();
+  </script>
+</body>
+</html>

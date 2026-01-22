@@ -1,0 +1,28 @@
+
+name: Release Portable Zip
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Create portable zip
+        run: |
+          powershell Compress-Archive `
+            -Path ClassroomSync `
+            -DestinationPath ClassroomSync_Portable.zip `
+            -Force
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ClassroomSync_Portable.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
